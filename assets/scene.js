@@ -55,9 +55,10 @@ window.Stage = function (canvas) {
   const shuffled = [5, 9, 1, 7, 3, 0, 8, 6, 2, 4];
 
   /* ---------- layout ---------- */
-  let vw = 1, vh = 1, WW = 16, u = 1, tall = false;
+  let vw = 1, vh = 1, WW = 16, u = 1, tall = false, low = false; // low: a phone held sideways
   function size() {
-    vw = canvas.clientWidth; vh = canvas.clientHeight; tall = vw / vh < .8; gear.setTall(tall); WW = H * vw / vh; u = H / vh;
+    vw = canvas.clientWidth; vh = canvas.clientHeight; tall = stacked(); low = !tall && vh < 481;
+    gear.setTall(tall); WW = H * vw / vh; u = H / vh;
     R.setPixelRatio(Math.min(devicePixelRatio || 1, tall ? 1.75 : 2)); R.setSize(vw, vh, false); cam.aspect = vw / vh; cam.updateProjectionMatrix();
   }
   const put = (g, x, y, px, s) => { g.position.set((x - .5) * WW, (.5 - y) * H - px * u, 0); g.scale.setScalar(s); };
@@ -75,8 +76,8 @@ window.Stage = function (canvas) {
     const W0 = tall ? 7.3 : 11.8, ds = tall ? .165 : clamp(WW / 66, .17, .26), yaw = tall ? -.05 : .16;
     const dock = [WW / 2 - W0 * ds / 2 - (tall ? .14 : .34), -H / 2 + (tall ? .92 : .95), ds, .92, tall ? 0 : .1];
     if (!tall) dock[0] = lerp(dock[0], WW * .11 - W0 * ds / 2, api.aside || 0);
-    const hero = tall ? [0, vh < 740 ? -2.35 : -1.5, Math.min(WW / 7.9, .64), .86, yaw] : [WW * .046, vh < 780 ? -2 : -1.75, Math.min(WW * .8 / 11.8, H * (vh < 780 ? .52 : .585) / 5.5), .8, yaw];
-    const end = tall ? [0, -.55, Math.min(WW / 7.8, .66), .95, -.03] : [0, -.52, Math.min(WW * .8 / 11.8, H * .53 / 5.5), .98, .03];
+    const hero = low ? [WW * .26, -1.05, Math.min(WW * .46 / 11.8, H * .5 / 5.5), .8, yaw] : tall ? [0, vh < 740 ? -2.35 : -1.5, Math.min(WW / 7.9, .64), .86, yaw] : [WW * .046, vh < 780 ? -2 : -1.75, Math.min(WW * .8 / 11.8, H * (vh < 780 ? .52 : .585) / 5.5), .8, yaw];
+    const end = low ? [WW * .13, -.95, H * .5 / 5.5, .98, .03] : tall ? [0, -.55, Math.min(WW / 7.8, .66), .95, -.03] : [0, -.52, Math.min(WW * .8 / 11.8, H * .53 / 5.5), .98, .03];
     const a = ease(seg(-st.hero.px / vh, .04, .8)), e = ease(seg(1 - st.end.px / vh, .3, 1));
     const p = mixPose(mixPose(hero, dock, a), end, e); if (st.end.px < 0) p[1] -= st.end.px * u;
     const big = Math.max(1 - a, e), Zf = 7, kf = (D - Zf) / D; // drawn nearer the camera so nothing passes in front of it

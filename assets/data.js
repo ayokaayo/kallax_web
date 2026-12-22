@@ -1,3 +1,5 @@
+// true for the stacked layout; the same condition as in style.css
+window.stacked = () => matchMedia('(max-aspect-ratio:4/5),(max-width:820px) and (min-height:481px)').matches;
 // The set used across the page, in BPM order. Artists and titles are invented; the music was made for this page (music/).
 window.SET = [
   { t: 'Paper Sun',     a: 'The Ferry Band', g: 'Disco',          f: 'disco',   s: 'B2', bpm: 116, len: 298, c: '#ffd53d', k: '#0f0f0f' },

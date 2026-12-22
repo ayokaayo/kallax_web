@@ -96,8 +96,8 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
     const deckAt = () => { const h = stage.hot, g = stage.grab; return !play ? [h.go.x, h.go.y + h.go.h * .2, ''] : !used.scratch && [g.x - g.r * .45, g.y + g.r * .3, 'Scratch it']; };
     if (stage && !stage.hot) return; let t = null, e; const endOn = st.end.px < vh * .12 && st.end.px > -vh * .3;
     if (stage && active === 'hero' && st.hero.px > -vh * .06) t = deckAt(); else if (stage && endOn) t = deckAt();
-    else if (stage && active === 'bag' && !used.pick && Math.abs(st.bag.px) < vh * .12) { e = stage.sleeveAt(innerWidth < 821 ? 7 : 5); t = [e.x, e.y, innerWidth < 821 ? '' : 'Play this one']; }
-    else if (active === 'spin' && !used.next && Math.abs(st.spin.px) < vh * .12) { const f = $('.v-spin .first .start'); e = $('#popout > *') || f || $('.v-live .now'); if (e) { e = mid(e, f ? .88 : .86, .62); t = [e.x, e.y, f || innerWidth < 821 ? '' : 'Next record']; } }
+    else if (stage && active === 'bag' && !used.pick && Math.abs(st.bag.px) < vh * .12) { e = stage.sleeveAt(stacked() ? 7 : 5); t = [e.x, e.y, stacked() ? '' : 'Play this one']; }
+    else if (active === 'spin' && !used.next && Math.abs(st.spin.px) < vh * .12) { const f = $('.v-spin .first .start'); e = $('#popout > *'); if (e) { e = mid(e, f ? .88 : .86, .62); t = [e.x, e.y, f || stacked() ? '' : 'Next record']; } }
     else if (!used.tap) { const r = pad.getBoundingClientRect(); if (r.top > 0 && r.bottom < vh + r.height * .35) { e = mid(pad, .5, .7); t = [e.x, e.y, '']; } }
     hand.classList.toggle('on', !!t); if (t) { hand.style.left = t[0] + 'px'; hand.style.top = t[1] + 'px'; if (handTag.textContent !== t[2]) handTag.textContent = t[2]; }
   }
@@ -107,13 +107,14 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
   /* the phone: slides in from the right, turns over like a record between sections, and never sits still on the same angle */
   const ease = x => x * x * (3 - 2 * x), mixv = (a, b, t) => a + (b - a) * t, slab0 = $('.phone'), shade = $('.shade'), popw = $('.popwrap'); let poseOld = '';
   function pose(st, vh) {
-    const small = innerWidth < 821, p = id => clamp(1 - st[id].px / vh), inn = ease(clamp((p('bag') - .25) / .7)), h = ease(clamp((p('hot') - .15) / .7)), s = ease(clamp((p('spin') - .15) / .7)), turn = e => e < .5 ? -180 * e : 180 * (1 - e);
+    const small = stacked(), p = id => clamp(1 - st[id].px / vh), inn = ease(clamp((p('bag') - .25) / .7)), h = ease(clamp((p('hot') - .15) / .7)), s = ease(clamp((p('spin') - .15) / .7)), turn = e => e < .5 ? -180 * e : 180 * (1 - e);
     const k = small ? .35 : 1, still = calm.matches, ry = (still ? 0 : (small ? 0 : m[0] * 4) + mixv(mixv(-13 * k, 15 * k, h), -4 * k, s) + turn(h) + (1 - inn) * -38), rx = still ? 0 : (small ? 0 : -m[1] * 3) + mixv(mixv(4 * k, 7 * k, h), 0, s) + turn(s), rz = still ? 0 : mixv(mixv(0, -3 * k, h), 0, s);
     const zoom = small || still ? 0 : h * (1 - s), x = ((1 - inn) * (innerWidth - slab0.offsetLeft + 80)).toFixed(1), y = (zoom * slab0.offsetHeight * .115).toFixed(1), sc = (1 + zoom * .24).toFixed(3);
     const v = `translate3d(${x}px,${y}px,0) scale(${sc}) rotateZ(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
     if (v !== poseOld) { poseOld = v; slab0.style.transform = v; popw.style.transform = v + ` translateZ(${small ? 34 : 58}px)`; const flat = Math.abs(Math.cos(ry / 57.3) * Math.cos(rx / 57.3));
       shade.style.transform = `translate(${x}px,${y}px) scale(${sc}) rotate(${rz.toFixed(2)}deg) scale(${Math.max(.08, Math.abs(Math.cos(ry / 57.3))).toFixed(3)},${Math.max(.08, Math.abs(Math.cos(rx / 57.3))).toFixed(3)})`;
-      slab0.style.visibility = shade.style.visibility = inn > .001 ? 'visible' : 'hidden'; const up = clamp((flat - .8) / .12) * (inn > .9 ? 1 : 0); popw.style.opacity = up; slab0.classList.toggle('turning', up < .5); }
+      // opacity, not visibility: Safari never finishes the screen's entrance on a hidden phone
+      slab0.style.opacity = shade.style.opacity = inn > .001 ? 1 : 0; slab0.inert = inn <= .001; const up = clamp((flat - .8) / .12) * (inn > .9 ? 1 : 0); popw.style.opacity = up; slab0.classList.toggle('turning', up < .5); }
     if (stage) stage.aside = small ? 0 : ease(clamp((p('bag') - .2) / .7)) * (1 - ease(clamp(-st.spin.px / vh / .8)));
   }
   function step(now) {
@@ -134,7 +135,7 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
     st.dark = active === 'shelf' || active === 'spin';
     const tr = tapSec.getBoundingClientRect(), inTap = tr.top < vh * .6 && tr.bottom > vh * .4; covered = inTap && play && solved !== cur;
     const ps = play + '/' + cur; if (ps !== padState) { padState = ps; if (!done || solved !== cur) reset(); }
-    top.classList.toggle('sp', innerWidth > 820 && st.spin.px <= 38 && st.spin.px > 38 - vh);
+    top.classList.toggle('sp', !stacked() && st.spin.px <= 38 && st.spin.px > 38 - vh);
     top.classList.toggle('dk', darks.some(e => { const r = e.getBoundingClientRect(); return r.top <= 38 && r.bottom > 38; }));
     const y = scrollY; if (Math.abs(y - lastY) > 4) { top.classList.toggle('up', past && y > lastY && st.end.px > vh * .5); lastY = y; }
     if (foot.getBoundingClientRect().top < 90) top.classList.add('up'); // the footer carries its own name and links
