@@ -52,17 +52,29 @@ window.Stage = function (canvas) {
     const tag = new T.Mesh(new T.BoxGeometry(.8, .36, .02), [0, 1, 2, 3, 4, 5].map(n => n === 4 ? flat('#ffffff', tex(256, 120, (c, w, h) => { c.fillStyle = K; c.fillRect(0, 0, w, h); c.fillStyle = Y; c.font = '700 84px Archivo'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(r.bpm, w / 2, h / 2 + 6); })) : mat(K))); tag.position.set(-1.125, 1.74, .015); g.add(tag);
     g.userData = { tag, order: i }; scene.add(g); return g;
   });
+  /* on an upright phone nothing 3D may cross the header or leave its section: planes through the camera cut it off there */
+  R.localClippingEnabled = true; const far = () => new T.Plane(new T.Vector3(0, 0, 1), 1000), cutRig = far(), cutTop = far(), cutLow = far(), eye = new T.Vector3(0, 0, D), cutN = new T.Vector3();
+  const cut = (pl, px, up) => { if (px === null) { pl.normal.set(0, 0, 1); pl.constant = 1000; } else { cutN.set(0, -D, px * u - H / 2).normalize(); if (up) cutN.negate(); pl.setFromNormalAndCoplanarPoint(cutN, eye); } };
+  const clipAll = (g, planes) => g.traverse(q => q.material && [].concat(q.material).forEach(n => {
+    n.clippingPlanes = planes;
+    if (n.isShadowMaterial) n.onBeforeCompile = s => { // three r128 leaves this one material out of clipping
+      s.vertexShader = '#include <clipping_planes_pars_vertex>\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#include <clipping_planes_vertex>');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', '#include <clipping_planes_pars_fragment>\nvoid main() {\n#include <clipping_planes_fragment>');
+    };
+  }));
+  clipAll(rig, [cutRig]); clipAll(shelf, [cutTop, cutLow]); sleeves.forEach(g => clipAll(g, [cutTop]));
   const shuffled = [5, 9, 1, 7, 3, 0, 8, 6, 2, 4];
 
   /* ---------- layout ---------- */
   let vw = 1, vh = 1, WW = 16, u = 1, tall = false, low = false; // low: a phone held sideways
   function size() {
+    if (canvas.clientWidth === vw && canvas.clientHeight === vh && tall === stacked()) return; // Safari's bars coming and going
     vw = canvas.clientWidth; vh = canvas.clientHeight; tall = stacked(); low = !tall && vh < 481;
     gear.setTall(tall); WW = H * vw / vh; u = H / vh;
     R.setPixelRatio(Math.min(devicePixelRatio || 1, tall ? 1.75 : 2)); R.setSize(vw, vh, false); cam.aspect = vw / vh; cam.updateProjectionMatrix();
   }
   const put = (g, x, y, px, s) => { g.position.set((x - .5) * WW, (.5 - y) * H - px * u, 0); g.scale.setScalar(s); };
-  const api = { rot: 0, track: 2, vals: { low: .5, mid: .5, high: .5, level: .75 }, vu: 0, bpm: '0.0', beat: 0, wait: true, fast: false, pitch: 0, sorted: 0, armR: 1.5, play: false, mouse: [0, 0], size, frame, grab: null, count: recs.length, synced: 0, lamp: 0, scan: 0, phone: { x: 0, y: 0, r: 0, b: 0 } };
+  const api = { rot: 0, track: 2, vals: { low: .5, mid: .5, high: .5, level: .75 }, vu: 0, bpm: '0.0', beat: 0, wait: true, fast: false, pitch: 0, sorted: 0, armR: 1.5, play: false, mouse: [0, 0], size, frame, grab: null, count: recs.length, synced: 0, lamp: 0, scan: 0, phone: { x: 0, y: 0, r: 0, b: 0 }, fit: { hero: [0, 1], end: [0, 1], dock: [0, 0, 1], head: 0, svh: 1, vh: 1 } };
   const v3 = new T.Vector3(), e1 = new T.Euler(), qa = new T.Quaternion(), qb = new T.Quaternion(), pa = new T.Vector3(), pb = new T.Vector3();
 
   // a pose is [x, y, scale, tilt, turn] in world units on the page plane
@@ -73,15 +85,21 @@ window.Stage = function (canvas) {
   function frame(st, dt) {
     const m = api.mouse;
     /* the rig: large in the first screen, small in the corner while you read, large again to play */
-    const W0 = tall ? 7.3 : 11.8, ds = tall ? .165 : clamp(WW / 66, .17, .26), yaw = tall ? -.05 : .16;
-    const dock = [WW / 2 - W0 * ds / 2 - (tall ? .14 : .34), -H / 2 + (tall ? .92 : .95), ds, .92, tall ? 0 : .1];
+    const W0 = 11.8, ds = clamp(WW / 66, .17, .26), yaw = tall ? -.05 : .16;
+    // on a phone the deck belongs to the first and the last screen; in between a small one turns in the header
+    const F = api.fit, inEnd = tall && st.end.px < F.vh * .9, inHero = tall && !inEnd && st.hero.px > F.head - F.svh, docked = tall && !inEnd && !inHero;
+    const page = ([y0, y1], off, w, cap) => { const s = Math.min(WW / w, cap, (y1 - y0) * u / 8.1); return [0, H / 2 - ((y0 + y1) / 2 + off) * u + .2 * s, s]; };
+    const pop = docked ? Math.max(.001, ease(Math.min(seg(F.head - F.svh - st.hero.px, 0, 70), seg(st.end.px / F.vh, .9, 1)))) : 1;
+    const dock = tall ? [F.dock[0] * u - WW / 2, H / 2 - F.dock[1] * u, F.dock[2] * u / 7.2 * pop, .98, 0] : [WW / 2 - W0 * ds / 2 - .34, -H / 2 + .95 + (vh - innerHeight) * u, ds, .92, .1];
     if (!tall) dock[0] = lerp(dock[0], WW * .11 - W0 * ds / 2, api.aside || 0);
-    const hero = low ? [WW * .26, -1.05, Math.min(WW * .46 / 11.8, H * .5 / 5.5), .8, yaw] : tall ? [0, vh < 740 ? -2.35 : -1.5, Math.min(WW / 7.9, .64), .86, yaw] : [WW * .046, vh < 780 ? -2 : -1.75, Math.min(WW * .8 / 11.8, H * (vh < 780 ? .52 : .585) / 5.5), .8, yaw];
-    const end = low ? [WW * .13, -.95, H * .5 / 5.5, .98, .03] : tall ? [0, -.55, Math.min(WW / 7.8, .66), .95, -.03] : [0, -.52, Math.min(WW * .8 / 11.8, H * .53 / 5.5), .98, .03];
-    const a = ease(seg(-st.hero.px / vh, .04, .8)), e = ease(seg(1 - st.end.px / vh, .3, 1));
-    const p = mixPose(mixPose(hero, dock, a), end, e); if (st.end.px < 0) p[1] -= st.end.px * u;
+    const hero = low ? [WW * .26, -1.05, Math.min(WW * .46 / 11.8, H * .5 / 5.5), .8, yaw] : tall ? [...page(F.hero, st.hero.px, 7.9, .64), .86, yaw] : [WW * .046, vh < 780 ? -2 : -1.75, Math.min(WW * .8 / 11.8, H * (vh < 780 ? .52 : .585) / 5.5), .8, yaw];
+    const end = low ? [WW * .13, -.95, H * .5 / 5.5, .98, .03] : tall ? [...page(F.end, st.end.px, 7.8, .66), .95, -.03] : [0, -.52, Math.min(WW * .8 / 11.8, H * .53 / 5.5), .98, .03];
+    const a = tall ? +docked : ease(seg(-st.hero.px / vh, .04, .8)), e = tall ? +inEnd : ease(seg(1 - st.end.px / vh, .3, 1));
+    const p = mixPose(mixPose(hero, dock, a), end, e); if (!tall && st.end.px < 0) p[1] -= st.end.px * u;
     const big = Math.max(1 - a, e), Zf = 7, kf = (D - Zf) / D; // drawn nearer the camera so nothing passes in front of it
     api.big = big; rig.position.set(p[0] * kf, p[1] * kf, Zf); rig.scale.setScalar(p[2] * kf); rig.rotation.set(p[3] + m[1] * .05 * big, p[4] + m[0] * .045 * big, 0);
+    if (tall) { gear.dock(docked); cut(cutRig, docked ? null : F.head); cut(cutTop, F.head); cut(cutLow, st.bag.px, true); } else { cut(cutRig, null); cut(cutTop, null); cut(cutLow, null); }
+    rig.visible = !docked || pop > .01;
     const needle = api.lift ? 0 : 1; api.needle = api.needle === undefined ? needle : api.needle + (needle - api.needle) * Math.min(1, dt * 6);
     gear.update({ lamp: api.lamp, rot: api.rot, track: api.track, pitch: api.pitch, play: api.play, fast: api.fast, wait: api.wait, beat: api.beat, bpm: api.bpm, name: api.name || '', vals: api.vals, vu: api.vu, lift: api.lift || 0, needle: clamp(api.needle), armR: api.armR, size: p[2] / u, sway: m[0] * .12, dark: st.dark });
     rig.updateMatrixWorld(true); const px = p[2] / u, c0 = spot(gear.PX, gear.TOP + .33, gear.PZ); api.grab = { x: c0.x, y: c0.y, r: gear.R * px }; api.hot = {};
@@ -95,7 +113,7 @@ window.Stage = function (canvas) {
     /* shelf */
     const s = st.shelf; shelf.visible = s.px < vh * .96 && s.px > -vh * 1.2;
     const sc = tall ? .5 : clamp(WW / 25.5, .45, .8), scan = api.scan, sx = -SW / 2 - 1 + (SW + 2) * scan;
-    put(shelf, tall ? .5 : .705, tall ? .8 : .49, s.px < 0 ? s.px * 1.45 : s.px, sc); shelf.rotation.set(m[1] * .03, (tall ? -.2 : -.44) + m[0] * .06, 0); shelf.updateMatrixWorld();
+    put(shelf, tall ? .5 : .705, tall ? .8 : .49, s.px < 0 && !tall ? s.px * 1.45 : s.px, sc); shelf.rotation.set(m[1] * .03, (tall ? -.2 : -.44) + m[0] * .06, 0); shelf.updateMatrixWorld();
     const b = st.bag, go = clamp(1 - b.px / vh), peek = api.peek = clamp((api.peek || 0) + (scan === 1 && s.px < vh * .3 ? dt / 1.1 : 0), 0, 1), lift = go > .02 || peek > 0; if (shelf.visible) {
       let n = 0;
       recs.forEach((r, i) => {
@@ -112,13 +130,16 @@ window.Stage = function (canvas) {
     const L0 = WW * .036, cw = tall ? 0 : Math.min((WW * .592 - L0) / 5, H * .168), sz = tall ? Math.min(vw - ph.r - 18, (ph.b - ph.y - 128) * .4) * u : cw * .9, top0 = tall ? H / 2 - ph.y * u : H / 2 - Math.max(4, H * .405), stp = tall ? Math.max(.12, ((ph.b - ph.y - 128) * u - sz) / 9) : 0;
     sleeves.forEach((g, i) => {
       g.visible = show; if (!show) return;
-      const h = hot[i], o = Math.max(ease(seg(peek, i * .05, .5 + i * .05)) * .42, ease(seg(out, i * .04, .62 + i * .04))), fly = ease(seg(go, .16 + i * .02, .74 + i * .02));
+      const h = hot[i], o = Math.max(ease(seg(peek, i * .05, .5 + i * .05)) * .42, tall ? 0 : ease(seg(out, i * .04, .62 + i * .04)));
+      // on a phone the words sit between shelf and bag, so the records leave to the right and come back in below them
+      const away = tall ? ease(seg(go, .02 + i * .008, .2 + i * .008)) : 0, land = tall ? ease(seg(go, .8 + i * .008, .92 + i * .008)) : 1, fly = tall ? +(go > .6) : ease(seg(go, .16 + i * .02, .74 + i * .02));
       pa.set(h.x, h.y, h.z + o * 4.4); shelf.localToWorld(pa); qa.setFromEuler(e1.set(0, lerp(Math.PI / 2, Math.PI / 2 - .9, o) + shelf.rotation.y, 0));
       g.userData.order += (lerp(shuffled.indexOf(i), i, api.sorted) - g.userData.order) * Math.min(1, dt * 6);
       const od = g.userData.order, row = clamp(od - 4, 0, 1), k = od <= 4 ? od : od >= 5 ? od - 5 : lerp(4, 0, row), hop = Math.abs(lerp(shuffled.indexOf(i), i, api.sorted) - g.userData.order), on = api.track === i ? 1 : 0, hv = api.hover === i ? 1 : 0;
       g.userData.hv = (g.userData.hv || 0) + (hv - (g.userData.hv || 0)) * Math.min(1, dt * 12); const q = g.userData.hv;
       if (tall) pb.set(-WW / 2 + (ph.r + (vw - ph.r) / 2) * u - on * .1, top0 - sz / 2 - od * stp - b.px * u, od * .1 + q * .4); else pb.set(-WW / 2 + L0 + cw * (k + .47), top0 - cw * .5 - row * cw * 1.26 - b.px * u + q * .08 + on * .05, Math.min(1.4, hop * .5) + q * .7);
       qb.setFromEuler(e1.set(tall ? -.2 : m[1] * .05, tall ? 0 : .2 + m[0] * .1 - q * .14, 0));
+      pa.x += away * WW * 1.2; pa.y += away * 2.4; pb.x += (1 - land) * WW * .8;
       g.position.lerpVectors(pa, pb, fly); g.position.z += Math.sin(fly * Math.PI) * 2.2; g.quaternion.copy(qa).slerp(qb, fly);
       g.scale.setScalar(lerp(sc, sz / 3.05, fly)); g.userData.tag.visible = !tall && fly > .85;
     });
