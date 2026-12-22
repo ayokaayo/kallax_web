@@ -13,6 +13,7 @@
     }
 
     function init() {
+        setupStoreLinks();
         setupRandomHeroVideo();
         setupFAQVideo();
         setupSmoothScroll();
@@ -27,7 +28,6 @@
         setupExitIntent();
         setupStickyCTA();
         optimizeTouchTargets();
-        setupCollectionCounter();
         setupReadingProgress();
         setupParallax();
         setupBackToTop();
@@ -35,9 +35,7 @@
         setupBPMCounter();
         setupCursorTrail();
         setupTestimonialSwipe();
-        setupSocialProof();
         setupOfflineIndicator();
-        setupEmailCapture();
         setupMobileHaptics();
     }
 
@@ -48,6 +46,30 @@
         if (window.plausible) {
             window.plausible(eventName, { props });
         }
+    }
+
+    // The inline onclick handlers in index.html need this in global scope
+    window.trackEvent = trackEvent;
+
+    /**
+     * Send generic download buttons to the visitor's own store.
+     * Anywhere else they keep pointing at #download, which offers both stores.
+     */
+    function setupStoreLinks() {
+        const ua = navigator.userAgent;
+        let storeUrl = null;
+        if (/iPhone|iPad|iPod/.test(ua)) {
+            storeUrl = 'https://apps.apple.com/app/kallax/id6758233437';
+        } else if (/Android/.test(ua)) {
+            storeUrl = 'https://play.google.com/store/apps/details?id=com.kallax.app&hl=en_US';
+        }
+        if (!storeUrl) return;
+
+        document.querySelectorAll('[data-store-link]').forEach(link => {
+            link.href = storeUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+        });
     }
 
     /**
@@ -590,6 +612,12 @@
 
         exitModalClose.addEventListener('click', closeExitModal);
 
+        // The download button may scroll to #download, so get the modal out of the way
+        exitModal.querySelector('.exit-modal-cta')?.addEventListener('click', () => {
+            exitModal.classList.remove('modal-open');
+            document.body.style.overflow = '';
+        });
+
         // Close on overlay click
         exitModal.addEventListener('click', function(e) {
             if (e.target === exitModal) {
@@ -670,40 +698,6 @@
                 }
             }, { passive: false });
         });
-    }
-
-    /**
-     * Setup collection counter animation
-     * Animates from 0 to target number
-     */
-    function setupCollectionCounter() {
-        const counter = document.querySelector('.counter-number');
-        if (!counter) return;
-
-        const target = parseInt(counter.dataset.target, 10);
-        const duration = 2000; // 2 seconds
-        const startTime = performance.now();
-        const startValue = 0;
-
-        function updateCounter(currentTime) {
-            const elapsed = currentTime - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            
-            // Ease out cubic
-            const easeOut = 1 - Math.pow(1 - progress, 3);
-            const currentValue = Math.floor(startValue + (target - startValue) * easeOut);
-            
-            counter.textContent = currentValue.toLocaleString();
-            
-            if (progress < 1) {
-                requestAnimationFrame(updateCounter);
-            }
-        }
-
-        // Start animation after a short delay
-        setTimeout(() => {
-            requestAnimationFrame(updateCounter);
-        }, 1000);
     }
 
     /**
@@ -971,36 +965,6 @@
     }
 
     /**
-     * Setup social proof notification
-     */
-    function setupSocialProof() {
-        const toast = document.getElementById('socialProofToast');
-        if (!toast) return;
-
-        // Random viewer count between 8-25
-        const viewerCount = document.getElementById('viewerCount');
-        
-        function updateViewerCount() {
-            const count = Math.floor(Math.random() * 18) + 8;
-            if (viewerCount) viewerCount.textContent = count;
-        }
-
-        // Show toast after 5 seconds
-        setTimeout(() => {
-            updateViewerCount();
-            toast.classList.add('visible');
-            
-            // Hide after 5 seconds
-            setTimeout(() => {
-                toast.classList.remove('visible');
-            }, 5000);
-        }, 5000);
-
-        // Update count periodically while visible
-        setInterval(updateViewerCount, 10000);
-    }
-
-    /**
      * Setup offline indicator
      */
     function setupOfflineIndicator() {
@@ -1021,40 +985,6 @@
         if (!navigator.onLine) {
             showIndicator();
         }
-    }
-
-    /**
-     * Setup email capture form
-     */
-    function setupEmailCapture() {
-        const form = document.getElementById('emailCaptureForm');
-        if (!form) return;
-
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            const email = this.querySelector('input[type="email"]').value;
-            
-            // Track submission
-            trackEvent('email_captured', { email_domain: email.split('@')[1] });
-            
-            // Show success message
-            const btn = this.querySelector('button');
-            const originalText = btn.textContent;
-            btn.textContent = '✓ Subscribed!';
-            btn.style.background = 'var(--color-success)';
-            
-            setTimeout(() => {
-                // Close modal
-                const modal = document.getElementById('exitModal');
-                if (modal) modal.classList.remove('modal-open');
-                document.body.style.overflow = '';
-                
-                // Reset button
-                btn.textContent = originalText;
-                btn.style.background = '';
-                this.reset();
-            }, 1500);
-        });
     }
 
     /**

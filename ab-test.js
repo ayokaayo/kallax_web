@@ -157,9 +157,11 @@
      * Track conversion when user clicks download links
      */
     document.addEventListener('DOMContentLoaded', function() {
-        const downloadLinks = document.querySelectorAll('a[href*="play.google.com"]');
+        const downloadLinks = document.querySelectorAll('a.store-button, a[data-store-link]');
         downloadLinks.forEach(link => {
             link.addEventListener('click', function() {
+                // On desktop these only scroll to the download section
+                if (link.getAttribute('href').startsWith('#')) return;
                 window.trackABConversion('app_download');
             });
         });
