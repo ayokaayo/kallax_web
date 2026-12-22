@@ -279,3 +279,18 @@ summary,.qr,.qr *,.count span{text-wrap:balance}
  #shelf h2,#bag h2,#hot h2,#spin h2{font-size:min(8vw,84px)}.copy p{font-size:22px}.steps button{font-size:17px}#shelf .count b{font-size:92px}
  .phone,.popwrap,.shade{height:min(calc(100svh - 380px),860px)}
 }
+
+/* phones: the header has its own ground, and the app preview fills exactly the room under the words (--top is measured in app.js) */
+#bar{display:none}
+@media (max-aspect-ratio:4/5),(max-width:820px) and (min-height:481px){
+ #bar{display:block;position:fixed;inset:0 0 auto;height:60px;z-index:4}#track{z-index:3}#hero .lead{z-index:3!important}
+ header{padding:8px var(--g)}header.up{transition:none}
+ .phone,.popwrap,.shade{height:min(calc(100svh - var(--top,278px) - 18px),535px)}
+ .shade::before{filter:blur(7px);translate:-4px 4px}.shade::after{filter:blur(16px);translate:-12px 2px;opacity:.34}
+}
+@media (max-aspect-ratio:4/5) and (min-width:700px){.phone,.popwrap,.shade{height:min(calc(100svh - var(--top,380px) - 18px),860px)}}
+@media (min-aspect-ratio:801/1000) and (max-height:480px){
+ #bag .steps{display:none}header>a{transition:opacity .2s}header.away>a{opacity:0;pointer-events:none}
+ #hot h2,#spin h2{font-size:min(5.4vw,12vh)}#hot .copy,#spin .copy{padding-bottom:64px;gap:10px}
+ .phone{left:calc(75vw - min(84vh,900px,58vw)*.242)!important;right:auto!important}.popwrap,.shade{left:calc(75vw - min(84vh,900px,58vw)*.242)}
+}

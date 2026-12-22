@@ -61,10 +61,13 @@ window.Rig = function (T, kit) {
   add(wheel, disc(0, 2.2, std('#ffffff', .85, 0)), 0, .285, 0).material.map = tex(1024, 1024, (g, S) => { g.fillStyle = Y; g.fillRect(0, 0, S, S); });
   const rec = new T.Group(); add(platter, rec, 0, .3, 0);
   const recMat = new T.ShaderMaterial({
-    vertexShader: 'varying vec3 vP;varying vec3 vW;void main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: `varying vec3 vP;uniform float rot,fine,sway,lamp;
+    clipping: true, vertexShader: 'varying vec3 vP;varying vec3 vW;\n#include <clipping_planes_pars_vertex>\nvoid main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}',
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+    varying vec3 vP;uniform float rot,fine,sway,lamp;
     float h(float n){return fract(sin(n)*43758.5453);}
-    void main(){float r=length(vP.xz)/2.12;float a=atan(vP.z,vP.x);
+    void main(){
+#include <clipping_planes_fragment>
+    float r=length(vP.xz)/2.12;float a=atan(vP.z,vP.x);
     float band=r*5.2+.1,id=floor(band),gap=smoothstep(.05,.0,abs(fract(band)-.5)-.475);gap=1.-smoothstep(.0,.03,min(fract(band),1.-fract(band)));
     if(r<.42||r>.955)gap=0.;
     float tone=mix(.8,1.15,h(id+3.));float gr=mix(.5,fract(r*96.),fine);float g2=mix(.5,fract(r*41.+.1*sin(a*3.+rot)),fine);
@@ -176,6 +179,8 @@ window.Rig = function (T, kit) {
   const spots = { lamp: [1.02, TOP + .15, 2.42, .42, .5], go: [-3.0, TOP + .1, 2.1, .86, .92], r33: [-2.28, TOP + .06, 2.37, .46, .5], r45: [-1.82, TOP + .06, 2.37, .46, .5], pitch: [3.05, TOP + .1, 1.15, .9, 2.0] };
   return {
     group: rig, deck, rec, PX, PZ, spots, R: 2.12, TOP, W: { wide: 11.7, tall: 7.2 }, mix: wide,
+    // the small deck in a phone's header travels without its mixer
+    dock(on) { low.g.visible = blobT.visible = !on; deck.position.z = on ? 0 : -1.72; },
     setTall(t) { this.mix = t ? low : wide; wide.g.visible = blobW.visible = !t; low.g.visible = blobT.visible = t; if (t) { deck.position.set(0, 0, -1.72); low.g.position.set(0, -.06, 2.84); blobT.position.set(.15, -.22, .1); } else { deck.position.set(-2.22, 0, 0); wide.g.position.set(3.78, -.06, 0); blobW.position.set(.15, -.22, .15); } },
     // s: rot, track, pitch, play, fast, wait, beat, bpm, name, vals, vu, lift, needle, armR, size (pixels per unit), sway, dark
     update(s) {

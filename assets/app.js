@@ -103,19 +103,45 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
   }
   const tapSec = $('#tap'), endSec = $('#end'), ring = $('#ring'), ph0 = $('.phone'), tk = $('#track > div'), cv = $('#stage');
   const foot = $('footer');
+  /* phones: measure the room between the words, so the deck and the app preview always fit in it */
+  const HEAD = 60, bar = document.createElement('i'); bar.id = 'bar'; $('#stage').before(bar);
+  function measure() {
+    if (!stacked()) return document.documentElement.style.removeProperty('--top');
+    const box = q => $(q).getBoundingClientRect(), hero = box('#hero'), end = box('#end'), snd = $('#sound').getBoundingClientRect();
+    if (stage) stage.fit = { hero: [box('#hero .lead').bottom - hero.top + 14, hero.height - 14], end: [box('#end h2').bottom - end.top + 28, box('#end .stores').top - end.top - 16], dock: [snd.left - 42, HEAD / 2, 58], head: HEAD, svh: hero.height, vh: innerHeight };
+    const low = Math.max(...['#bag', '#hot', '#spin'].map(q => box(q + ' .steps').bottom - box(q).top)); document.documentElement.style.setProperty('--top', Math.ceil(low + 20) + 'px');
+  }
+  // the header's ground repeats the colours of the page behind it, so words slide away under it instead of through the logo
+  const light = c => c !== '#111', paint = [['#hero', '#ffd53d'], ['#shelf', '#111'], ['#bag', '#f3f2ee', '#ffd53d'], ['#hot', '#ff5a36', '#f3f2ee'], ['#spin', '#111', '#ffd53d'], ['#tap', '#ffd53d'], ['#price', '#f3f2ee'], ['#faq', '#111'], ['#end', '#ffd53d'], ['footer', '#111']].map(([q, a, b]) => [$(q), a, b]); let ground = '';
+  function backdrop() {
+    if (!stacked()) return; const s = []; let under = '';
+    for (const [el, a, b] of paint) { const r = el.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= HEAD) continue; const cut = b ? r.top + r.height * .46 : r.bottom; s.push(`${a} ${r.top}px ${cut}px`); if (b) s.push(`${b} ${cut}px ${r.bottom}px`); if (r.top <= HEAD / 2 && r.bottom > HEAD / 2) under = b && cut <= HEAD / 2 ? b : a; }
+    const g = `linear-gradient(${s.join()})`; if (s.length && g !== ground) bar.style.background = ground = g;
+    top.classList.toggle('dk', !light(under));
+  }
   const darks = ['#shelf', '#spin', '#faq', 'footer'].map(q => $(q));
   /* the phone: slides in from the right, turns over like a record between sections, and never sits still on the same angle */
   const ease = x => x * x * (3 - 2 * x), mixv = (a, b, t) => a + (b - a) * t, slab0 = $('.phone'), shade = $('.shade'), popw = $('.popwrap'); let poseOld = '';
+  function poseSmall(st) {
+    // one preview per section: it leaves to the left with its own words and comes in from the right under the next ones, never across them
+    const id = ['bag', 'hot', 'spin'].reduce((a, b) => Math.abs(st[b].px) < Math.abs(st[a].px) ? b : a), px = id === 'spin' ? Math.max(0, st.spin.px) : st[id].px, still = calm.matches;
+    const away = Math.abs(px) / slab0.parentNode.offsetHeight, side = px > 0 ? 1 : -1, out = ease(clamp(side > 0 ? (away - .06) / .4 : (away - .3) / .19)), x = side * out * (side > 0 ? innerWidth - slab0.offsetLeft + 60 : slab0.offsetLeft + slab0.offsetWidth + 60);
+    const [ry, rx, rz] = still ? [0, 0, 0] : id === 'bag' ? [-4.5 - out * 38 * side, 1.4, 0] : id === 'hot' ? [5 - out * 70 * side, 2.4, -1] : [-1.4, out * 50, out * 8 * side];
+    const v = `translate3d(${x.toFixed(1)}px,${px.toFixed(1)}px,0) rotateZ(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`; if (stage) stage.aside = 0; if (v === poseOld) return;
+    poseOld = v; slab0.style.transform = v; popw.style.transform = v + ' translateZ(34px)'; shade.style.transform = `translate(${x.toFixed(1)}px,${px.toFixed(1)}px)`;
+    slab0.style.opacity = shade.style.opacity = out < .999 ? 1 : 0; slab0.inert = out > .5; const up = clamp(1 - out * 8); popw.style.opacity = up; slab0.classList.toggle('turning', up < .5);
+  }
   function pose(st, vh) {
-    const small = stacked(), p = id => clamp(1 - st[id].px / vh), inn = ease(clamp((p('bag') - .25) / .7)), h = ease(clamp((p('hot') - .15) / .7)), s = ease(clamp((p('spin') - .15) / .7)), turn = e => e < .5 ? -180 * e : 180 * (1 - e);
-    const k = small ? .35 : 1, still = calm.matches, ry = (still ? 0 : (small ? 0 : m[0] * 4) + mixv(mixv(-13 * k, 15 * k, h), -4 * k, s) + turn(h) + (1 - inn) * -38), rx = still ? 0 : (small ? 0 : -m[1] * 3) + mixv(mixv(4 * k, 7 * k, h), 0, s) + turn(s), rz = still ? 0 : mixv(mixv(0, -3 * k, h), 0, s);
-    const zoom = small || still ? 0 : h * (1 - s), x = ((1 - inn) * (innerWidth - slab0.offsetLeft + 80)).toFixed(1), y = (zoom * slab0.offsetHeight * .115).toFixed(1), sc = (1 + zoom * .24).toFixed(3);
+    if (stacked()) return poseSmall(st);
+    const p = id => clamp(1 - st[id].px / vh), inn = ease(clamp((p('bag') - .25) / .7)), h = ease(clamp((p('hot') - .15) / .7)), s = ease(clamp((p('spin') - .15) / .7)), turn = e => e < .5 ? -180 * e : 180 * (1 - e);
+    const still = calm.matches, ry = (still ? 0 : m[0] * 4 + mixv(mixv(-13, 15, h), -4, s) + turn(h) + (1 - inn) * -38), rx = still ? 0 : -m[1] * 3 + mixv(mixv(4, 7, h), 0, s) + turn(s), rz = still ? 0 : mixv(mixv(0, -3, h), 0, s);
+    const zoom = still ? 0 : h * (1 - s), x = ((1 - inn) * (innerWidth - slab0.offsetLeft + 80)).toFixed(1), y = (zoom * slab0.offsetHeight * .115).toFixed(1), sc = (1 + zoom * .24).toFixed(3);
     const v = `translate3d(${x}px,${y}px,0) scale(${sc}) rotateZ(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    if (v !== poseOld) { poseOld = v; slab0.style.transform = v; popw.style.transform = v + ` translateZ(${small ? 34 : 58}px)`; const flat = Math.abs(Math.cos(ry / 57.3) * Math.cos(rx / 57.3));
+    if (v !== poseOld) { poseOld = v; slab0.style.transform = v; popw.style.transform = v + ` translateZ(58px)`; const flat = Math.abs(Math.cos(ry / 57.3) * Math.cos(rx / 57.3));
       shade.style.transform = `translate(${x}px,${y}px) scale(${sc}) rotate(${rz.toFixed(2)}deg) scale(${Math.max(.08, Math.abs(Math.cos(ry / 57.3))).toFixed(3)},${Math.max(.08, Math.abs(Math.cos(rx / 57.3))).toFixed(3)})`;
       // opacity, not visibility: Safari never finishes the screen's entrance on a hidden phone
       slab0.style.opacity = shade.style.opacity = inn > .001 ? 1 : 0; slab0.inert = inn <= .001; const up = clamp((flat - .8) / .12) * (inn > .9 ? 1 : 0); popw.style.opacity = up; slab0.classList.toggle('turning', up < .5); }
-    if (stage) stage.aside = small ? 0 : ease(clamp((p('bag') - .2) / .7)) * (1 - ease(clamp(-st.spin.px / vh / .8)));
+    if (stage) stage.aside = ease(clamp((p('bag') - .2) / .7)) * (1 - ease(clamp(-st.spin.px / vh / .8)));
   }
   function step(now) {
     requestAnimationFrame(step); const dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -137,9 +163,9 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
     const ps = play + '/' + cur; if (ps !== padState) { padState = ps; if (!done || solved !== cur) reset(); }
     top.classList.toggle('sp', !stacked() && st.spin.px <= 38 && st.spin.px > 38 - vh);
     top.classList.toggle('dk', darks.some(e => { const r = e.getBoundingClientRect(); return r.top <= 38 && r.bottom > 38; }));
-    const y = scrollY; if (Math.abs(y - lastY) > 4) { top.classList.toggle('up', past && y > lastY && st.end.px > vh * .5); lastY = y; }
-    if (foot.getBoundingClientRect().top < 90) top.classList.add('up'); // the footer carries its own name and links
-    point(st, vh); pose(st, vh);
+    const y = scrollY; top.classList.toggle('away', y > 40); if (Math.abs(y - lastY) > 4) { top.classList.toggle('up', !stacked() && past && y > lastY && st.end.px > vh * .5); lastY = y; }
+    if (foot.getBoundingClientRect().top < (stacked() ? HEAD : 90)) top.classList.add('up'); // the footer carries its own name and links
+    bar.style.visibility = top.classList.contains('up') ? 'hidden' : ''; backdrop(); point(st, vh); pose(st, vh);
     const goal = drag ? drag.v : play ? speed() : 0;
     if (drag) { vel += (goal - vel) * .5; if (now - drag.t > 40) drag.v = 0; } else vel += (goal - vel) * Math.min(1, dt * (goal ? 5 : 3.2));
     if (!goal && !drag && Math.abs(vel) < .002) vel = 0; Deck.speed(vel);
@@ -157,6 +183,6 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
       hots.forEach(el => { const h = stage.hot[el.dataset.k]; if (live && h) box(el, h.x, h.y, Math.max(26, h.w), Math.max(26, h.h)); else el.style.display = 'none'; });
     }
   }
-  setPlay(false); reset(); addEventListener('resize', () => stage && stage.size());
+  setPlay(false); reset(); measure(); addEventListener('resize', () => { if (stage) stage.size(); measure(); });
   requestAnimationFrame(step);
 });
