@@ -102,13 +102,13 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
     hand.classList.toggle('on', !!t); if (t) { hand.style.left = t[0] + 'px'; hand.style.top = t[1] + 'px'; if (handTag.textContent !== t[2]) handTag.textContent = t[2]; }
   }
   const tapSec = $('#tap'), endSec = $('#end'), ring = $('#ring'), ph0 = $('.phone'), tk = $('#track > div'), cv = $('#stage');
-  const foot = $('footer');
+  const foot = $('footer'), cue = $('#cue');
   /* phones: measure the room between the words, so the deck and the app preview always fit in it */
   const HEAD = 60, bar = document.createElement('i'); bar.id = 'bar'; $('#stage').before(bar);
   function measure() {
     if (!stacked()) return document.documentElement.style.removeProperty('--top');
     const box = q => $(q).getBoundingClientRect(), hero = box('#hero'), end = box('#end'), snd = $('#sound').getBoundingClientRect();
-    if (stage) stage.fit = { hero: [box('#hero .lead').bottom - hero.top + 14, hero.height - 14], end: [box('#end h2').bottom - end.top + 28, box('#end .stores').top - end.top - 16], dock: [snd.left - 42, HEAD / 2, 58], head: HEAD, svh: hero.height, vh: innerHeight };
+    if (stage) stage.fit = { hero: [box('#hero .lead').bottom - hero.top + 14, hero.height - 62], end: [box('#end h2').bottom - end.top + 28, box('#end .stores').top - end.top - 16], dock: [snd.left - 42, HEAD / 2, 58], head: HEAD, svh: hero.height, vh: innerHeight };
     const low = Math.max(...['#bag', '#hot', '#spin'].map(q => box(q + ' .steps').bottom - box(q).top)); document.documentElement.style.setProperty('--top', Math.ceil(low + 20) + 'px');
   }
   // the header's ground repeats the colours of the page behind it, so words slide away under it instead of through the logo
@@ -163,7 +163,7 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
     const ps = play + '/' + cur; if (ps !== padState) { padState = ps; if (!done || solved !== cur) reset(); }
     top.classList.toggle('sp', !stacked() && st.spin.px <= 38 && st.spin.px > 38 - vh);
     top.classList.toggle('dk', darks.some(e => { const r = e.getBoundingClientRect(); return r.top <= 38 && r.bottom > 38; }));
-    const y = scrollY; top.classList.toggle('away', y > 40); if (Math.abs(y - lastY) > 4) { top.classList.toggle('up', !stacked() && past && y > lastY && st.end.px > vh * .5); lastY = y; }
+    const y = scrollY; top.classList.toggle('away', y > 40); cue.classList.toggle('off', y > 24); if (Math.abs(y - lastY) > 4) { top.classList.toggle('up', !stacked() && past && y > lastY && st.end.px > vh * .5); lastY = y; }
     if (foot.getBoundingClientRect().top < (stacked() ? HEAD : 90)) top.classList.add('up'); // the footer carries its own name and links
     bar.style.visibility = top.classList.contains('up') ? 'hidden' : ''; backdrop(); point(st, vh); pose(st, vh);
     const goal = drag ? drag.v : play ? speed() : 0;
