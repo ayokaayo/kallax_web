@@ -2,7 +2,7 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
   const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const A = '<svg viewBox="0 0 24 28" aria-hidden="true"><path fill="currentColor" d="M19.700 14.900c0-3 2.400-4.400 2.500-4.500-1.400-2-3.500-2.300-4.300-2.300-1.800-.2-3.500 1.100-4.400 1.100-.9 0-2.300-1.100-3.800-1C7.700 8.200 5.900 9.300 4.900 11c-2.100 3.600-.5 9 1.500 11.900 1 1.400 2.200 3 3.700 3 1.500-.1 2.100-1 3.900-1s2.300 1 3.900.9c1.600 0 2.600-1.400 3.600-2.900 1.100-1.600 1.600-3.200 1.600-3.300 0 0-3.300-1.300-3.400-4.700zM16.800 6.100c.8-1 1.400-2.400 1.200-3.800-1.200.1-2.600.8-3.500 1.800-.8.9-1.400 2.300-1.300 3.600 1.400.1 2.700-.7 3.600-1.600z"/></svg>';
   const P = '<svg viewBox="0 0 22 24" aria-hidden="true"><path fill="currentColor" d="M2 1.500v21L20.500 12z"/></svg>';
-  const ios = `<a href="https://apps.apple.com/app/kallax/id6758233437">${A}App Store</a>`, gp = `<a href="https://play.google.com/store/apps/details?id=com.kallax.app">${P}Google Play</a>`;
+  const ios = `<a href="https://apps.apple.com/app/kallax/id6758233437">${A}App Store</a>`, gp = `<a href="https://play.google.com/store/apps/details?id=com.kallax.app&amp;referrer=utm_source%3Dkallax.app%26utm_medium%3Dwebsite">${P}Google Play</a>`;
   const ua = navigator.userAgent, only = /iPhone|iPod/.test(ua) ? ios.replace('App Store', 'Get Kallax free') : /Android/.test(ua) ? gp.replace('Google Play', 'Get Kallax free') : ios + gp;
   if (only !== ios + gp) document.querySelectorAll('.stores').forEach(e => e.innerHTML = only); // the page already holds both buttons
 
