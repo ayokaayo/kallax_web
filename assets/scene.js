@@ -102,7 +102,7 @@ window.Stage = function (canvas) {
     rig.visible = !docked || pop > .01;
     const needle = api.lift ? 0 : 1; api.needle = api.needle === undefined ? needle : api.needle + (needle - api.needle) * Math.min(1, dt * 6);
     gear.update({ lamp: api.lamp, rot: api.rot, track: api.track, pitch: api.pitch, play: api.play, fast: api.fast, wait: api.wait, beat: api.beat, bpm: api.bpm, name: api.name || '', vals: api.vals, vu: api.vu, lift: api.lift || 0, needle: clamp(api.needle), armR: api.armR, size: p[2] / u, sway: m[0] * .12, dark: st.dark });
-    rig.updateMatrixWorld(true); const px = p[2] / u, c0 = spot(gear.PX, gear.TOP + .33, gear.PZ); api.grab = { x: c0.x, y: c0.y, r: gear.R * px }; api.hot = {};
+    rig.updateMatrixWorld(true); const px = p[2] / u, c0 = spot(gear.PX, gear.TOP + .33, gear.PZ); api.grab = { x: c0.x, y: c0.y, r: gear.R * px }; api.hot = {}; api.corner = spot(gear.spots.go[0] - .27, gear.TOP + .12, gear.spots.go[2] - .27); // the start button's upper left corner
     for (const k in gear.spots) { const [x, y, z, w, d] = gear.spots[k]; api.hot[k] = { ...spot(x, y, z), w: w * px, h: d * px * .85 }; }
     for (const k in gear.mix.kn) { const [x, z, r] = gear.mix.L.knobs[k]; api.hot[k] = { ...spot(x, gear.mix.H + .3, z, gear.mix.g), w: r * 2.4 * px, h: r * 2.4 * px }; }
     /* the lamp hangs up and to the left; its shadow map follows whatever is large on screen */

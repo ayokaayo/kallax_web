@@ -90,16 +90,22 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
   /* one loop drives everything */
   let last = performance.now(), m = [0, 0], vu = 0, lastY = scrollY;
   const hand = $('#hand'), handTag = $('#hand b'), top = $('#top');
+  // space plays and stops the record while the big deck is on screen; elsewhere it scrolls the page as usual
+  const keys = matchMedia('(hover:hover) and (pointer:fine)');
+  addEventListener('keydown', e => {
+    if (e.code !== 'Space' || e.defaultPrevented || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || !stage || !(stage.big > .9) || e.target.closest('button,input,textarea,select,summary,[role=slider]')) return;
+    e.preventDefault(); if (!e.repeat) setPlay(!play);
+  });
   // the pointer shows one thing to press on each screen, and leaves once you have done it
   function point(st, vh) {
     const mid = (el, fx, fy) => { const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width * fx, y: r.top + r.height * fy } : null; };
-    const deckAt = () => { const h = stage.hot, g = stage.grab; return !play ? [h.go.x, h.go.y + h.go.h * .2, ''] : !used.scratch && [g.x - g.r * .45, g.y + g.r * .3, 'Scratch it']; };
+    const deckAt = () => { const g = stage.grab; return !play ? [stage.corner.x, stage.corner.y, keys.matches ? 'Press space to play' : '', 1] : !used.scratch && [g.x - g.r * .45, g.y + g.r * .3, 'Scratch it']; };
     if (stage && !stage.hot) return; let t = null, e; const endOn = st.end.px < vh * .12 && st.end.px > -vh * .3;
     if (stage && active === 'hero' && st.hero.px > -vh * .06) t = deckAt(); else if (stage && endOn) t = deckAt();
     else if (stage && active === 'bag' && !used.pick && Math.abs(st.bag.px) < vh * .12) { e = stage.sleeveAt(stacked() ? 7 : 5); t = [e.x, e.y, stacked() ? '' : 'Play this one']; }
     else if (active === 'spin' && !used.next && Math.abs(st.spin.px) < vh * .12) { const f = $('.v-spin .first .start'); e = $('#popout > *'); if (e) { e = mid(e, f ? .88 : .86, .62); t = [e.x, e.y, f || stacked() ? '' : 'Next record']; } }
     else if (!used.tap) { const r = pad.getBoundingClientRect(); if (r.top > 0 && r.bottom < vh + r.height * .35) { e = mid(pad, .5, .7); t = [e.x, e.y, '']; } }
-    hand.classList.toggle('on', !!t); if (t) { hand.style.left = t[0] + 'px'; hand.style.top = t[1] + 'px'; if (handTag.textContent !== t[2]) handTag.textContent = t[2]; }
+    hand.classList.toggle('on', !!t); if (t) { hand.classList.toggle('corner', !!t[3]); hand.classList.toggle('tight', t[0] < 215); hand.classList.toggle('bare', t[0] < 155); hand.style.left = t[0] + 'px'; hand.style.top = t[1] + 'px'; if (handTag.textContent !== t[2]) handTag.textContent = t[2]; }
   }
   const tapSec = $('#tap'), endSec = $('#end'), ring = $('#ring'), ph0 = $('.phone'), tk = $('#track > div'), cv = $('#stage');
   const foot = $('footer'), cue = $('#cue');
