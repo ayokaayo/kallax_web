@@ -16,6 +16,7 @@ Then open <http://localhost:8000>. Opening `index.html` as a file does not work,
 | --- | --- |
 | `index.html` | The page: text, store links, search and share tags |
 | `privacy.html`, `assets/legal.css` | Privacy policy |
+| `sitemap.xml` | The list of pages for Google. Add new pages here |
 | `assets/app.js` | Scrolling, controls, the app tour, the tap-the-beat wheel |
 | `assets/scene.js`, `assets/rig.js` | The 3D scene: shelf, sleeves, turntable and mixer |
 | `assets/phone.js` | The working copy of the app inside the phone |
