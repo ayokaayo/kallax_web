@@ -156,8 +156,8 @@ window.Rig = function (T, kit) {
         const q = c.createRadialGradient(300, 330, 40, 300, 300, 420); q.addColorStop(0, '#fff6d6'); q.addColorStop(.6, '#ffe9a8'); q.addColorStop(1, '#f2c65a'); c.fillStyle = q; c.fillRect(0, 0, a, b); c.lineWidth = 5; c.strokeStyle = INK; c.beginPath(); c.arc(300, 350, 232, (-48 - 90) * PI / 180, (18 - 90) * PI / 180); c.stroke(); c.strokeStyle = '#e2341a'; c.lineWidth = 16; c.beginPath(); c.arc(300, 350, 238, (18 - 90) * PI / 180, (48 - 90) * PI / 180); c.stroke();
         c.textAlign = 'center'; c.textBaseline = 'middle'; [['20', -48], ['10', -31], ['5', -11], ['0', 18], ['+3', 48]].forEach(([s, k], i) => { const e = (k - 90) * PI / 180; c.strokeStyle = c.fillStyle = i > 2 ? '#e2341a' : INK; c.lineWidth = 6; c.beginPath(); c.moveTo(300 + 232 * Math.cos(e), 350 + 232 * Math.sin(e)); c.lineTo(300 + 262 * Math.cos(e), 350 + 262 * Math.sin(e)); c.stroke(); c.font = '700 34px Archivo'; c.fillText(s, 300 + 288 * Math.cos(e), 350 + 288 * Math.sin(e)); });
         for (let k = -48; k < 18; k += 6) { const e = (k - 90) * PI / 180; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(300 + 232 * Math.cos(e), 350 + 232 * Math.sin(e)); c.lineTo(300 + 248 * Math.cos(e), 350 + 248 * Math.sin(e)); c.stroke(); } c.fillStyle = INK; c.font = '900 52px Archivo'; c.fillText('VU', 300, 238);
-      }))), x, H + .083, z); f.rotation.x = -PI / 2;
-      const n = add(g, new T.Group(), x, H + .11, z + vh * .47); const ln = add(n, new T.Mesh(new T.BoxGeometry(.011, .006, vh * .8), flat(INK)), 0, 0, -vh * .41); ln.castShadow = true; const hub = add(g, slab(vw, .02, vh * .14, m.black, .01, .006), x, H + .09, z + vh * .43); void hub; return n;
+      }))), x, H + .092, z); f.rotation.x = -PI / 2;
+      const n = add(g, new T.Group(), x, H + .108, z + vh * .47); n.line = add(n, new T.Mesh(new T.BoxGeometry(.011, .006, vh * .8), flat(INK)), 0, 0, -vh * .41); add(g, slab(vw + .02, .04, vh * .16, m.black, .01, .006), x, H + .09, z + vh * .44); return n;
     });
     const kn = {}; Object.entries(L.knobs).forEach(([n, [x, z, r]]) => {
       const big = n === 'level', k = add(g, new T.Group(), x, H, z), h = big ? .46 : .44; add(g, disc(0, r + .05, m.well, 48), x, H + .008, z);
@@ -188,7 +188,8 @@ window.Rig = function (T, kit) {
       rec.position.y = .3 + s.lift * 2.8; const n = s.needle < .5 ? 2 * s.needle * s.needle : 1 - Math.pow(-2 * s.needle + 2, 2) / 2; arm.rotation.y = armRest + (armAt(s.armR) - armRest) * n; arm.rotation.x = -.05 + n * .062 - Math.sin(n * PI) * .05;
       fader.position.z = 1.15 + s.pitch / 8 * .84; zero.material.color.copy(col(Math.abs(s.pitch) < .1 ? '#39e07a' : '#173a24')); go.position.y = TOP - (s.play ? .045 : 0); goLed.material.color.copy(col(s.play ? '#39e07a' : s.wait ? '#ffffff' : '#c9a227'));
       keys.forEach((k, i) => { const on = !!i === s.fast; k.k.position.y = TOP - (on ? .03 : 0); k.l.material.color.copy(col(on ? '#ff3a1a' : '#4a1810')); });
-      counter(s.bpm, s.beat, s.name); this.mix.needles.forEach((q, i) => { q.rotation.y = .84 - 1.6 * Math.min(1, s.vu * (i ? .96 : 1)); }); for (const k in this.mix.kn) this.mix.kn[k].rotation.y = -(s.vals[k] - .5) * 1.5 * PI;
+      counter(s.bpm, s.beat, s.name); this.mix.needles.forEach((q, i) => { q.rotation.y = .84 - 1.6 * Math.min(1, s.vu * (i ? .96 : 1)); q.line.scale.x = Math.max(1, 1.2 / (.011 * s.size)); }); // never thinner than 1.2 pixels: a hairline breaks up and blinks as it turns
+      for (const k in this.mix.kn) this.mix.kn[k].rotation.y = -(s.vals[k] - .5) * 1.5 * PI;
       const la = s.lamp; recMat.uniforms.lamp.value = la; lampG.position.y = TOP + la * .1; halo.material.opacity = la * .95; halo.visible = bulb.visible = true; bulb.intensity = la * 2.6; lampM.color.copy(col('#4a4538')).lerp(col('#fff4d0'), la);
       ground.material.opacity = s.dark ? .5 : .36;
     }
