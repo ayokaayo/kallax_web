@@ -88,7 +88,7 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
   pad.onpointerdown = hit; pad.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hit(); } };
 
   /* one loop drives everything */
-  let last = performance.now(), m = [0, 0], vu = 0, lastY = scrollY;
+  let last = performance.now(), m = [0, 0], vu = 0, vuV = 0, lastY = scrollY;
   const hand = $('#hand'), handTag = $('#hand b'), top = $('#top');
   // space plays and stops the record while the big deck is on screen; elsewhere it scrolls the page as usual
   const keys = matchMedia('(hover:hover) and (pointer:fine)');
@@ -177,7 +177,7 @@ document.fonts.load('900 40px Archivo').catch(() => {}).then(() => {
     if (!goal && !drag && Math.abs(vel) < .002) vel = 0; Deck.speed(vel);
     const ph = play && Deck.ready ? Deck.beat() : 1, beat = ph < .18;
     if (inTap) { pad.classList.toggle('beat', beat); pad.style.setProperty('--p', play && Deck.ready ? Math.pow(1 - ph, 2).toFixed(3) : 0); ring.style.transform = `scale(${1 + ph * .2})`; ring.style.opacity = play && Deck.ready ? 1 - ph : 0; }
-    vu += (Math.min(1, Deck.meter() * 2.3) - vu) * Math.min(1, dt * 14);
+    vuV += (196 * (Math.min(1, Deck.meter() * 2.6) - vu) - 25 * vuV) * dt; vu = Math.max(0, vu + vuV * dt); // the weight of a real VU needle: about 0.3 s to swing up
     if (stage) {
       if (!drag) stage.rot += vel * 3.49 * dt;
       m = m.map((v, i) => v + (mx[i] - v) * Math.min(1, dt * 5)); Object.assign(stage, { mouse: m, pitch, lamp: calm.matches ? +lamp : stage.lamp + (lamp - stage.lamp) * Math.min(1, dt * 7), play, fast, vals, vu, beat: beat ? 1 : 0, name: covered ? 'Tap it' : SET[cur].t, wait: !started && now % 900 < 450, bpm: covered ? '---.-' : (Math.abs(SET[cur].bpm * vel)).toFixed(1), armR: 1.52 - (now / 1000 % 240) / 240 * .75 });

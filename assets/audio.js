@@ -12,7 +12,7 @@ window.Deck = (() => {
   function start() { // must be called from a click
     if (!starting) starting = (async () => {
       ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
-      level = ctx.createGain(); level.gain.value = .75; an = ctx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(1024);
+      level = ctx.createGain(); level.gain.value = .75; an = ctx.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(2048);
       iso = [['lowshelf', 220], ['peaking', 1000], ['highshelf', 4200]].map(([t, f]) => { const q = ctx.createBiquadFilter(); q.type = t; q.frequency.value = f; if (t === 'peaking') q.Q.value = .5; return q; });
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12;
       iso[0].connect(iso[1]).connect(iso[2]).connect(level).connect(lim).connect(an).connect(ctx.destination);
